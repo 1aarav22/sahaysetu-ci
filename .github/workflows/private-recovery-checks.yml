@@ -1,0 +1,43 @@
+name: Private recovery checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-recovery-checks
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Syntax and unit tests (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out private recovery source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: 1aarav22/sahaysetu-platform-recovery
+          ref: main
+          token: ${{ secrets.RECOVERY_REPO_READ_TOKEN }}
+          path: private-source
+          persist-credentials: false
+
+      - name: Show runtime versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Run syntax checks
+        working-directory: private-source
+        run: npm run check:syntax
+
+      - name: Run tests
+        working-directory: private-source
+        run: npm test
+
+      - name: Remove checked-out private source
+        if: always()
+        run: rm -rf private-source
